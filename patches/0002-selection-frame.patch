@@ -1,0 +1,150 @@
+From 82984df6d69e3e90ea20a29001a6bc3e2343ce53 Mon Sep 17 00:00:00 2001
+From: philhurtu99 <philhurtu99@users.noreply.github.com>
+Date: Wed, 25 Nov 2026 16:50:04 -0500
+Subject: [PATCH 2/2] Mixer selection: one blue frame around the whole strip
+
+Selected mixer strips get a single blue frame around the entire strip, from
+the processor box down to the bottom buttons; nothing inside the strip
+changes (the fader's own selection border and the name slate's selection
+border are no longer drawn). The frame is drawn in an even 2 px padding of
+the strip's outer box and redrawn once more when idle, so multi-selections
+repaint completely.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ gtk2_ardour/mixbus_fader_32c.cc  |  4 +--
+ gtk2_ardour/mixbus_widgets.mb.cc |  4 +--
+ gtk2_ardour/mixer_strip.cc       | 50 ++++++++++++++++++++++++++++++--
+ gtk2_ardour/mixer_strip.h        |  3 ++
+ 4 files changed, 55 insertions(+), 6 deletions(-)
+
+diff --git a/gtk2_ardour/mixbus_fader_32c.cc b/gtk2_ardour/mixbus_fader_32c.cc
+index 4b5f4f2..12a5bbd 100644
+--- a/gtk2_ardour/mixbus_fader_32c.cc
++++ b/gtk2_ardour/mixbus_fader_32c.cc
+@@ -727,8 +727,8 @@ MixbusStripFader::render_bg (Cairo::RefPtr<Cairo::Context> cr, bool Wide, bool S
+ 
+ 	cr->restore (); // undo clip rect
+ 
+-	//selection highlight
+-	if (Selected) {
++	//selection highlight: drawn once around the whole mixer strip (MixerStrip::selection_frame_expose)
++	if (false && Selected) {
+ 		uint32_t border_color = UIConfiguration::instance().color ("mixbus slate: selected");
+ 		cr->set_line_width (4.*h);
+ 		Gtkmm2ext::set_source_rgb_a (cr, border_color, 0.40);
+diff --git a/gtk2_ardour/mixbus_widgets.mb.cc b/gtk2_ardour/mixbus_widgets.mb.cc
+index 55dd491..e088b87 100644
+--- a/gtk2_ardour/mixbus_widgets.mb.cc
++++ b/gtk2_ardour/mixbus_widgets.mb.cc
+@@ -6287,9 +6287,9 @@ MixbusSlate::render (ArdourCanvas::Rect const & area, Cairo::RefPtr<Cairo::Conte
+ 	layout->show_in_cairo_context (cr);
+ 	cr->restore ();
+ 
+-	//selection border
++	//selection border: selection is shown only by the frame around the whole strip (MixerStrip::selection_frame_expose)
+ 	cr->set_identity_matrix(); // (!) XXX
+-	if (!fat() && _selected) {
++	if (false && !fat() && _selected) {
+ 		cr->set_line_width (2.0*h);
+ 		if (_stripable->session ().selection().first_selected_stripable () == _stripable) {
+ 			uint32_t color = UIConfiguration::instance().color ("mixbus slate: primary");
+diff --git a/gtk2_ardour/mixer_strip.cc b/gtk2_ardour/mixer_strip.cc
+index 9d9fe9d..65bdb02 100644
+--- a/gtk2_ardour/mixer_strip.cc
++++ b/gtk2_ardour/mixer_strip.cc
+@@ -502,9 +502,16 @@ if (ARDOUR::Profile->get_mixbus()) {
+ 	add (global_frame);
+ #endif
+ #ifdef MIXBUS
+-	global_box.add (global_vpacker);
++	/* selection frame: an even 2 px padding around the strip content, inside
++	 * global_box's window; the frame is drawn there (selection_frame_expose) */
++	_selection_pad.set_padding (2, 2, 2, 2);
++	_selection_pad.add (global_vpacker);
++	_selection_pad.show ();
++	global_box.add (_selection_pad);
+ 	global_box.show();
+-	set_border_width (1);
++	global_box.set_border_width (0);
++	global_box.signal_expose_event ().connect (sigc::mem_fun (*this, &MixerStrip::selection_frame_expose), true);
++	set_border_width (0);
+ 	add(global_box);
+ #endif
+ 
+@@ -1928,12 +1935,51 @@ MixerStrip::set_selected (bool yn)
+ 	if (_session) {
+ 		chan_slate.set_selected (yn);
+ 	}
++	/* selection: blue frame around the whole strip (selection_frame_expose).
++	 * Redraw now and once more when idle: when many strips change selection
++	 * together, part of a strip's border can miss the first repaint. */
++	redraw_selection_frame ();
++	Glib::signal_idle ().connect_once (sigc::mem_fun (*this, &MixerStrip::redraw_selection_frame));
+ #endif
+ 
+ //	if (!yn)
+ //		processor_box.deselect_all_processors();
+ }
+ 
++#ifdef MIXBUS
++/* one blue frame around the whole strip, from the processor box down to the
++ * bottom buttons, drawn in the strip's own 2 px border after the default
++ * drawing; nothing inside the strip changes (child canvases have their own
++ * windows, so the frame can only live in this border) */
++void
++MixerStrip::redraw_selection_frame ()
++{
++	if (global_box.get_window ()) {
++		global_box.get_window ()->invalidate (true);
++	}
++	global_box.queue_draw ();
++}
++
++bool
++MixerStrip::selection_frame_expose (GdkEventExpose*)
++{
++	if (!selected () || !global_box.get_window ()) {
++		return false;
++	}
++	Gtk::Allocation a = global_box.get_allocation ();
++	Cairo::RefPtr<Cairo::Context> cr = global_box.get_window ()->create_cairo_context ();
++	if (!global_box.get_has_window ()) {
++		/* windowless: drawing on the parent's window, allocation is in its coordinates */
++		cr->translate (a.get_x (), a.get_y ());
++	}
++	cr->set_source_rgb (0.24, 0.56, 1.0); /* selection blue */
++	cr->set_line_width (2.0);
++	cr->rectangle (1.0, 1.0, a.get_width () - 2.0, a.get_height () - 2.0);
++	cr->stroke ();
++	return false;
++}
++#endif
++
+ void
+ MixerStrip::route_property_changed (const PropertyChange& what_changed)
+ {
+diff --git a/gtk2_ardour/mixer_strip.h b/gtk2_ardour/mixer_strip.h
+index 16ed20f..9bcba43 100644
+--- a/gtk2_ardour/mixer_strip.h
++++ b/gtk2_ardour/mixer_strip.h
+@@ -239,6 +239,7 @@ private:
+ 
+ #ifdef MIXBUS
+ 	Gtk::EventBox       global_box;
++	Gtk::Alignment      _selection_pad;
+ 
+ 	Gtk::TextView _comment_box;
+ 	bool comment_box_clicked (GdkEventButton*);
+@@ -403,6 +404,8 @@ private:
+ 	void sync_eq_type ();
+ 	void sync_comp_type ();
+ 	void sync_gate_type ();
++	bool selection_frame_expose (GdkEventExpose*);
++	void redraw_selection_frame ();
+ 
+ 	Gtk::EventBox     chan_eq_box; // just a container for one of these:
+ 	MixbusEQCanvas    chan_eq_32c;
+-- 
+2.56.0
+
