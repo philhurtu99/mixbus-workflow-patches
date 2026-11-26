@@ -4,7 +4,7 @@ Workflow improvements for **Harrison Mixbus 12.1**, distributed as source patche
 
 Mixbus is a great console, but working on several channels at once means repeating the same move on every strip. These patches make the mixer behave the way you'd expect from a modern workflow: select the channels you care about and work on all of them at once, without losing your selection along the way.
 
-> **Unofficial and experimental.** This project is not affiliated with or endorsed by Harrison. It is an AI-assisted contribution, built and tested on Linux only. It ships **source patches**, not an installer.
+> **Unofficial and experimental.** This project is not affiliated with or endorsed by Harrison. It is an AI-assisted contribution, built and tested on Linux. A macOS build is experimental. It ships **source patches**, not an installer.
 
 ![Kick and Snare selected, each outlined by one blue frame](docs/screenshots/selection-frame.png)
 
@@ -89,7 +89,9 @@ You still need a licensed Mixbus installation: the Harrison DSP and bundled cont
 
 ## Status and limitations
 
-- **Linux:** built (GCC, C++17) and tested. **macOS and Windows:** not built or tested yet. Help is welcome.
+- **Linux:** built (GCC, C++17) and tested.
+- **macOS (Apple Silicon):** experimental. It builds with no source changes and starts. The patched features have not been tested on macOS yet. See [docs/BUILDING.md](docs/BUILDING.md#macos).
+- **Windows:** not built or tested. Help is welcome.
 - Verified: built-in strip controls, ACE plugins, and custom LV2 interfaces (XT-GV GVerb+, XT-DC Drum Character). Custom VST/VST3/AU editors are **not** validated yet.
 - Mono/stereo variants and different formats (LV2 vs VST3…) of the same plugin are treated as different plugins.
 - Batch-inserted copies configure their own I/O. Sidechain port names and custom pin connections are not cloned.
