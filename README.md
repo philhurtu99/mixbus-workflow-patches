@@ -4,7 +4,7 @@ Workflow improvements for **Harrison Mixbus 12.1**, distributed as source patche
 
 Mixbus is a great console, but working on several channels at once means repeating the same move on every strip. These patches make the mixer behave the way you'd expect from a modern workflow: select the channels you care about and work on all of them at once, without losing your selection along the way.
 
-> **Unofficial and experimental.** This project is not affiliated with or endorsed by Harrison. It is an AI-assisted contribution, built and tested on Linux. A macOS build is experimental. It ships **source patches**, not an installer.
+> **Unofficial and experimental.** This project is not affiliated with or endorsed by Harrison. It is an AI-assisted contribution. Plugin multi-editing has been tested on Linux and Apple silicon. It ships **source patches**, not an installer.
 
 ![Kick and Snare selected, each outlined by one blue frame](docs/screenshots/selection-frame.png)
 
@@ -65,6 +65,8 @@ Captures come from the patched Mixbus 12.1 on Linux, default theme.
 
 ## The patches
 
+Download the versioned source patches and checksums from [GitHub Releases](https://github.com/philhurtu99/mixbus-workflow-patches/releases). See the [changelog](CHANGELOG.md) for changes by version.
+
 | File | Content |
 | --- | --- |
 | [`patches/0001-selected-channel-workflow.patch`](patches/0001-selected-channel-workflow.patch) | Linked controls, switches and plugin parameters, batch insertion/deletion, selection retention, editor-window option, and the test suite. |
@@ -90,7 +92,7 @@ You still need a licensed Mixbus installation: the Harrison DSP and bundled cont
 ## Status and limitations
 
 - **Linux:** built (GCC, C++17) and tested.
-- **macOS (Apple Silicon):** experimental. It builds with no source changes and starts. The patched features have not been tested on macOS yet. See [docs/BUILDING.md](docs/BUILDING.md#macos).
+- **macOS (Apple silicon)** — The experimental build compiles without source changes. Plugin multi-editing was tested end to end on an M1 Mac. See the [build instructions](docs/BUILDING.md#macos).
 - **Windows:** not built or tested. Help is welcome.
 - Verified: built-in strip controls, ACE plugins, and custom LV2 interfaces (XT-GV GVerb+, XT-DC Drum Character). Custom VST/VST3/AU editors are **not** validated yet.
 - Mono/stereo variants and different formats (LV2 vs VST3…) of the same plugin are treated as different plugins.

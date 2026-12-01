@@ -41,6 +41,7 @@ The chooser inserts the complete batch before opening editors. The existing `one
 ## Validation
 
 - Linux native build and install, GCC 16 / C++17.
+- Apple silicon build and end-to-end plugin multi-editing test on an M1 Mac.
 - Integration fixture: 75 controls, 375 synchronous edits, different chain positions, repeated plugin instances, quick-group off, NoGroup, target automation and deselection.
 - Real GUI tests (Xvfb): EQ/Comp/Gate/Fader enable across selected pair; unselected track isolation and Shift-click.
 - Custom LV2: XT-GV Dry/Wet from 0.5 to 0.605 on the selected pair only; XT-DC graph and preset changes on matching mono instances.
@@ -52,6 +53,6 @@ Generate catalogs with `./waf i18n_mo` before install. The menu reuses the exist
 
 ## Review still required
 
-This is an experimental AI-assisted contribution, not an upstream release. VST/VST3/AudioUnit custom UI compatibility, macOS builds, mixed-format/mono-stereo mapping, third-party proprietary properties and audio performance under large selections remain unverified. The repository includes no proprietary DSP or executable application. Existing source license/copyright notices are retained.
+This is an experimental AI-assisted contribution, not an upstream release. Broader VST/VST3/AudioUnit custom UI compatibility, Intel Mac and Windows builds, mixed-format/mono-stereo mapping, third-party proprietary properties and audio performance under large selections remain unverified. The repository includes no proprietary DSP or executable application. Existing source license/copyright notices are retained.
 
 Please review matching scope, UI policy, duplication/IO behavior, real-time boundaries and interaction with upstream grouping/automation before considering integration.

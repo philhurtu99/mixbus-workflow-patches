@@ -2,7 +2,7 @@
 
 Patch `0001` adds `tests/selected-controls/` to the Mixbus tree. A copy is in this repository under [`tests/selected-controls`](../tests/selected-controls).
 
-All tests were run on Linux. The integration test uses a separate configuration directory and the Dummy audio backend; the GUI tests use temporary sessions on a virtual display. Neither touches a real session.
+The integration and recorded GUI tests below were run on Linux. Plugin multi-editing was also tested end to end on an M1 Mac. The integration test uses a separate configuration directory and the Dummy audio backend; the GUI tests use temporary sessions on a virtual display. Neither touches a real session.
 
 ## Integration test
 
@@ -11,7 +11,7 @@ All tests were run on Linux. The integration test uses a separate configuration 
 - 75 strip controls / 375 synchronous updates across selected routes;
 - unselected routes are never changed;
 - plugins matched by identity and occurrence, at different chain positions and with repeated instances;
-- the quick-group preference disables linking;
+- turning off the quick-group preference disables linking;
 - Shift / NoGroup edits only the originating route;
 - parameters with automation are skipped;
 - deselection stops the linking;
@@ -34,6 +34,6 @@ All tests were run on Linux. The integration test uses a separate configuration 
 ## Not covered yet
 
 - Custom VST, VST3 and AudioUnit editors
-- macOS and Windows builds
+- Intel Mac and Windows builds
 - Audio performance with large selections
 - Mixed formats and mono/stereo variants of the same plugin

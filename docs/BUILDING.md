@@ -35,7 +35,7 @@ This is the configuration the patches were built and tested with (GCC, C++17).
 
 ## macOS
 
-**Experimental.** Built on Apple Silicon (arm64, Apple clang, Homebrew dependencies). It compiles without errors and starts as far as the Audio/MIDI Setup dialog. The patched features have not been tested on macOS yet. Intel Macs have not been tried.
+**Experimental.** Built on Apple silicon (arm64, Apple clang, Homebrew dependencies). Plugin multi-editing was tested end to end on an M1 Mac. Intel Mac testing is pending.
 
 The patches need no source changes on macOS. Only the build setup below differs from Linux.
 
@@ -92,7 +92,7 @@ The patches need no source changes on macOS. Only the build setup below differs 
 Notes:
 - On macOS, Mixbus always keeps its settings in `~/Library/Preferences/Mixbus12`, shared with the vendor installation. Back that folder up before the first launch.
 - Hover-to-delete responds to the Mac Delete key, which macOS reports as BackSpace. It also responds to fn+Delete (forward Delete). Cmd isn't in the patch's excluded modifier list, so Cmd+Delete also deletes.
-- Still to check on macOS: native AU/VST3 plugin windows, keyboard modifiers and the selected-channel behaviour in general.
+- Broader macOS testing is pending for native AU/VST3 plugin windows, keyboard modifiers and batch changes to the processor chain.
 
 [Homebrew]: https://brew.sh
 

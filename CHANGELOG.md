@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.1 (2026-11-30)
+
+- Documented how to build on Apple silicon and recorded an end-to-end plugin multi-editing test on an M1 Mac.
+- Corrected the README to say that selection linking requires **Group operations on selected tracks** to be enabled.
+- Linked the versioned patch downloads from the README.
+
+This documentation release includes both v1.0.0 source patches for Harrison Mixbus 12.1 (`mixbus+12.1`).
+
 ## v1.0.0 (2026-11-25)
 
 First public release, for Harrison Mixbus 12.1 (`mixbus+12.1`).
