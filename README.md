@@ -41,7 +41,7 @@ Four tracks, **Kick**, **Snare**, **Bass** and **Vocal**. **Kick** and **Snare**
 - Unselected channels, Master and Monitor are never changed.
 - Existing fader groups keep their normal relative behaviour.
 - Parameters playing back automation are not overwritten.
-- With the *quick-group / implicit selection group* preference enabled, selection linking is off.
+- Selection linking requires **Group operations on selected tracks** (the quick-group preference) to be enabled.
 
 ## Screenshots
 
