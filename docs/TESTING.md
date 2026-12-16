@@ -4,6 +4,17 @@ Patch `0001` adds `tests/selected-controls/` to the Mixbus tree. A copy is in th
 
 The integration and recorded GUI tests below were run on Linux. Plugin multi-editing was also tested end to end on an M1 Mac. The integration test uses a separate configuration directory and the Dummy audio backend; the GUI tests use temporary sessions on a virtual display. Neither touches a real session.
 
+## Double-click reset in v1.1.0
+
+The [saved control values](../tests/selected-controls/gui-double-click-reset.json) come from a temporary Linux session with three mono tracks. To reproduce the check, enable **Group operations on selected tracks** and select only Test 1 and Test 2.
+
+1. Set Test 3 to distinct fader and trim levels before selecting the pair. Save the session as a baseline.
+2. Move the low EQ gain, compressor ratio and gate depth on one selected strip. Save, then double-click each moved knob and save again.
+3. Repeat with the main fader and input trim. Check that each selected control returns to its original default and that Test 3 stays unchanged.
+4. For an additional edge case, hold Shift while dragging only the second fader down. Double-click the first fader at unity. Both should now read 0 dB.
+
+The JSON records steps 1–3. Values are raw session data. A gain coefficient of 1 corresponds to 0 dB. The Linux checks covered the five controls listed above. VCA and surround resets still need dedicated GUI tests.
+
 ## Integration test
 
 `integration.lua` runs inside Mixbus's Lua environment and checks:

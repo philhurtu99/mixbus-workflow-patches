@@ -15,7 +15,7 @@ The patch links compatible manual mixer controls and matching processor bypass s
 | `libs/ardour/plug_insert_base.cc` | Forward external plugin parameter notifications without writing back to the source callback. |
 | `gtk2_ardour/automation_controller.cc`, `generic_pluginui.cc` | Generic UI edits use grouping disposition and Shift override. |
 | `gtk2_ardour/lv2_plugin_ui.cc` | Custom LV2 scalar port edits use the selection-aware path instead of forcing NoGroup. |
-| `gtk2_ardour/mixbus_widgets.mb.cc` | Mixbus knob/toggle grouping behavior. |
+| `gtk2_ardour/mixbus_widgets.mb.cc` | Native double-click resets use the matching control on each selected peer and write its default directly with `ForGroup`. This avoids relative offsets and handles a source already at its default. VCA and surround controls have dedicated handlers. |
 | `gtk2_ardour/processor_box.cc` / `.h` | Processor enable matching, independent insert copies, captured deletion targets, batch editor opening and the existing single-window preference action. |
 | `gtk2_ardour/ardour_ui_keys.cc` | Hover Delete before window accelerators; scoped to the processor list in the event window. |
 | `gtk2_ardour/mixer_ui.cc` | Processor-origin mouse releases preserve an existing multi-route selection. |

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0 (2026-12-16)
+
+- Double-click a native mixer control to restore the default on each compatible selected strip. The reset works even when the clicked control is already at its default.
+- Preserve relative fader drags and the native Shift action. Skip unselected tracks, Master, Monitor and automated peer controls.
+- Add [Linux GUI results](tests/selected-controls/gui-double-click-reset.json) for EQ low gain, compressor ratio, gate depth, fader and input trim.
+
+Patch `0001` replaces the previous workflow patch. The optional selection frame in `0002` is unchanged.
+
 ## v1.0.1 (2026-11-30)
 
 - Documented how to build on Apple silicon and recorded an end-to-end plugin multi-editing test on an M1 Mac.

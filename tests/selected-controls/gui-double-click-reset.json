@@ -1,0 +1,126 @@
+{
+  "platform": "Linux, Mixbus 12.1 local build, Dummy backend, Xvfb",
+  "selection": [
+    "Test 1",
+    "Test 2"
+  ],
+  "unselected": "Test 3",
+  "units": "Raw control values from saved sessions. Unity gain is 1.0.",
+  "steps": {
+    "Initial values": {
+      "Test 1": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 2": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 3": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 0.6000000238418579,
+        "trimcontrol": 0.75
+      }
+    },
+    "Drag EQ low gain, compressor ratio and gate depth": {
+      "Test 1": {
+        "Lo Gain": 0.5849999785423279,
+        "Ratio": 14.791082382202148,
+        "Depth": 35.51499938964844,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 2": {
+        "Lo Gain": 0.5849999785423279,
+        "Ratio": 14.791082382202148,
+        "Depth": 35.51499938964844,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 3": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 0.6000000238418579,
+        "trimcontrol": 0.75
+      }
+    },
+    "Double-click the same three knobs": {
+      "Test 1": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 2": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 3": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 0.6000000238418579,
+        "trimcontrol": 0.75
+      }
+    },
+    "Drag main fader and trim": {
+      "Test 1": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.3337777853012085,
+        "trimcontrol": 1.4791083335876465
+      },
+      "Test 2": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.3337777853012085,
+        "trimcontrol": 1.4791083335876465
+      },
+      "Test 3": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 0.6000000238418579,
+        "trimcontrol": 0.75
+      }
+    },
+    "Double-click main fader and trim": {
+      "Test 1": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 2": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 1.0,
+        "trimcontrol": 1.0
+      },
+      "Test 3": {
+        "Lo Gain": 0.5,
+        "Ratio": 10.0,
+        "Depth": 30.5,
+        "gaincontrol": 0.6000000238418579,
+        "trimcontrol": 0.75
+      }
+    }
+  }
+}

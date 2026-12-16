@@ -1,19 +1,18 @@
-From 4e92ea681aa0c97ac0bcc8c3ff74e48605bf7235 Mon Sep 17 00:00:00 2001
-From: philippe clement <138938329+philhurtu99@users.noreply.github.com>
-Date: Mon, 9 Nov 2026 22:18:51 -0500
-Subject: [PATCH 1/2] Link selected-channel controls, plugin chains and editor
- batches
+From a76af0e29d0573a853064cb50de0036eb547c742 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Philippe=20Cl=C3=A9ment?=
+ <138938329+philhurtu99@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 00:47:19 -0500
+Subject: [PATCH 1/2] Link selected mixer controls, double-click resets and
+ plugin operations
 
-Link compatible mixer controls and processor bypass across selected routes, including custom LV2 parameter edits. Add independent plugin insertion, matching-occurrence hover deletion, selection retention and configurable batch editor opening through an existing localized preference.
-
-Preserve Shift and quick-group overrides, relative fader groups, unrelated routes and protected processors. Include Linux integration tests and recorded GUI verification. No theme files or proprietary DSP binaries are included.
+Reset compatible selected controls to their individual defaults, including when the clicked control is already at its default. Preserve relative fader drags, selection overrides and automation protection. Include Linux test scripts and recorded GUI results.
 ---
  gtk2_ardour/ardour.menus.in                   |   3 +
  gtk2_ardour/ardour_ui_keys.cc                 |   5 +
  gtk2_ardour/automation_controller.cc          |  20 +-
  gtk2_ardour/generic_pluginui.cc               |   6 +
  gtk2_ardour/lv2_plugin_ui.cc                  |   9 +-
- gtk2_ardour/mixbus_widgets.mb.cc              |   8 +-
+ gtk2_ardour/mixbus_widgets.mb.cc              | 106 +++++-
  gtk2_ardour/mixer_ui.cc                       |  11 +
  gtk2_ardour/processor_box.cc                  | 315 ++++++++++++++++--
  gtk2_ardour/processor_box.h                   |   7 +
@@ -24,6 +23,7 @@ Preserve Shift and quick-group overrides, relative fader groups, unrelated route
  .../selected-controls/create_gui_session.lua  |  16 +
  .../create_plugin_gui_session.lua             |  23 ++
  .../gui-custom-lv2-result.json                |  90 +++++
+ .../gui-double-click-reset.json               | 126 +++++++
  .../gui-drum-character-result.json            | 215 ++++++++++++
  tests/selected-controls/gui-fader-result.json |  58 ++++
  tests/selected-controls/gui-led-result.json   |  70 ++++
@@ -31,10 +31,11 @@ Preserve Shift and quick-group overrides, relative fader groups, unrelated route
  .../gui-plugin-window-result.json             | 133 ++++++++
  tests/selected-controls/gui-result.json       | 110 ++++++
  tests/selected-controls/integration.lua       | 100 ++++++
- 23 files changed, 1509 insertions(+), 43 deletions(-)
+ 24 files changed, 1733 insertions(+), 43 deletions(-)
  create mode 100644 tests/selected-controls/create_gui_session.lua
  create mode 100644 tests/selected-controls/create_plugin_gui_session.lua
  create mode 100644 tests/selected-controls/gui-custom-lv2-result.json
+ create mode 100644 tests/selected-controls/gui-double-click-reset.json
  create mode 100644 tests/selected-controls/gui-drum-character-result.json
  create mode 100644 tests/selected-controls/gui-fader-result.json
  create mode 100644 tests/selected-controls/gui-led-result.json
@@ -44,7 +45,7 @@ Preserve Shift and quick-group overrides, relative fader groups, unrelated route
  create mode 100644 tests/selected-controls/integration.lua
 
 diff --git a/gtk2_ardour/ardour.menus.in b/gtk2_ardour/ardour.menus.in
-index 9993035..d1cb273 100644
+index 9993035abd..d1cb273e56 100644
 --- a/gtk2_ardour/ardour.menus.in
 +++ b/gtk2_ardour/ardour.menus.in
 @@ -869,6 +869,9 @@
@@ -58,7 +59,7 @@ index 9993035..d1cb273 100644
      <menuitem action='newsend'/>
      <menuitem action='newaux'/>
 diff --git a/gtk2_ardour/ardour_ui_keys.cc b/gtk2_ardour/ardour_ui_keys.cc
-index e63b548..0ea6bec 100644
+index e63b548821..0ea6bec48a 100644
 --- a/gtk2_ardour/ardour_ui_keys.cc
 +++ b/gtk2_ardour/ardour_ui_keys.cc
 @@ -37,6 +37,7 @@
@@ -81,7 +82,7 @@ index e63b548..0ea6bec 100644
  
  		window = event_window;
 diff --git a/gtk2_ardour/automation_controller.cc b/gtk2_ardour/automation_controller.cc
-index 4d0cf4c..ccae82c 100644
+index 4d0cf4c455..ccae82c4c4 100644
 --- a/gtk2_ardour/automation_controller.cc
 +++ b/gtk2_ardour/automation_controller.cc
 @@ -39,6 +39,7 @@
@@ -147,7 +148,7 @@ index 4d0cf4c..ccae82c 100644
  
  bool
 diff --git a/gtk2_ardour/generic_pluginui.cc b/gtk2_ardour/generic_pluginui.cc
-index 29c21b3..b6a6fe0 100644
+index 29c21b3eb9..b6a6fe05f7 100644
 --- a/gtk2_ardour/generic_pluginui.cc
 +++ b/gtk2_ardour/generic_pluginui.cc
 @@ -55,6 +55,7 @@
@@ -172,7 +173,7 @@ index 29c21b3..b6a6fe0 100644
  }
  
 diff --git a/gtk2_ardour/lv2_plugin_ui.cc b/gtk2_ardour/lv2_plugin_ui.cc
-index 0841313..06d2e15 100644
+index 0841313c78..06d2e15c15 100644
 --- a/gtk2_ardour/lv2_plugin_ui.cc
 +++ b/gtk2_ardour/lv2_plugin_ui.cc
 @@ -31,6 +31,7 @@
@@ -199,10 +200,118 @@ index 0841313..06d2e15 100644
  	} else if (format == URIMap::instance().urids.atom_eventTransfer) {
  
 diff --git a/gtk2_ardour/mixbus_widgets.mb.cc b/gtk2_ardour/mixbus_widgets.mb.cc
-index 28c8245..55dd491 100644
+index 28c82456be..9b376beb02 100644
 --- a/gtk2_ardour/mixbus_widgets.mb.cc
 +++ b/gtk2_ardour/mixbus_widgets.mb.cc
-@@ -766,7 +766,7 @@ MixbusKnob::start_touch ( std::shared_ptr<PBD::Controllable> ctrl )
+@@ -193,6 +193,92 @@ MixbusVcaFader::update_display(  )
+ }
+ 
+ 
++namespace {
++using ResetControl = std::shared_ptr<ARDOUR::AutomationControl>;
++
++bool
++can_reset (ResetControl const& c)
++{
++	return c && c->writable () && c->automation_state () == ARDOUR::Off;
++}
++
++// Reset each control absolutely, even if the source is already at its default.
++// ForGroup prevents relative gain groups from moving unrelated strips.
++template<class Strip, class Reset>
++void
++for_reset_peers (GdkEventButton const& ev, std::shared_ptr<Strip> const& source, Reset reset)
++{
++	if (ev.button != 1 || (ev.state & GDK_SHIFT_MASK) || !source || !source->is_selected ()
++	    || source->is_master () || source->is_monitor () || !ARDOUR::Config->get_implicit_selection_op_groups ()) {
++		return;
++	}
++	ARDOUR::CoreSelection::StripableAutomationControls selected;
++	source->session ().selection ().get_stripables (selected);
++	for (auto const& item : selected) {
++		auto peer = std::dynamic_pointer_cast<Strip> (item.stripable);
++		if (peer && peer != source && !peer->is_master () && !peer->is_monitor ()) {
++			reset (peer);
++		}
++	}
++}
++
++void
++reset_knob_peers (GdkEventButton const& ev, std::shared_ptr<Stripable> const& strip, std::shared_ptr<PBD::Controllable> const& control)
++{
++	auto route = std::dynamic_pointer_cast<ARDOUR::Route> (strip);
++	auto source = std::dynamic_pointer_cast<AutomationControl> (control);
++	if (!can_reset (source)) {
++		return;
++	}
++	for_reset_peers (ev, route, [&] (auto const& peer) {
++		auto target = peer->selected_control_counterpart (*route, source);
++		if (can_reset (target) && target != source && target->lower () == source->lower ()
++		    && target->upper () == source->upper () && target->toggled () == source->toggled ()) {
++			target->set_value (target->normal (), PBD::Controllable::ForGroup);
++		}
++	});
++}
++
++enum class SurroundReset { Position, Size, Elevation };
++
++void
++reset_surround_peers (GdkEventButton const& ev, std::shared_ptr<Stripable> const& strip, SurroundReset kind)
++{
++	auto route = std::dynamic_pointer_cast<ARDOUR::Route> (strip);
++	for_reset_peers (ev, route, [&] (auto const& peer) {
++		auto send = peer->surround_send ();
++		if (!send || !send->n_pannables ()) {
++			return;
++		}
++		bool const stereo = peer->n_outputs ().n_audio () == 2;
++		auto left = send->pannable (0);
++		for (unsigned ch = 0; ch < (stereo ? 2u : 1u) && ch < send->n_pannables (); ++ch) {
++			auto pan = send->pannable (ch);
++			if (kind != SurroundReset::Position) {
++				auto c = kind == SurroundReset::Size ? pan->pan_size : pan->pan_pos_z;
++				if (can_reset (c)) {
++					c->set_value (c->normal (), PBD::Controllable::ForGroup);
++				}
++				continue;
++			}
++			if (left->pan_auto_st->get_value () == (ch ? 0 : 1)) {
++				continue;
++			}
++			auto set = [] (ResetControl const& c, double v) {
++				if (can_reset (c)) {
++					c->set_value (v, PBD::Controllable::ForGroup);
++				}
++			};
++			set (pan->pan_pos_x, stereo ? ch : 0.5);
++			set (pan->pan_pos_y, 0.0);
++			if (left->pan_auto_z->get_value () > 0.5) {
++				set (pan->pan_pos_z, 0.0);
++			}
++		}
++	});
++}
++}
++
+ bool
+ MixbusVcaFader::vca_event ( GdkEvent* event)
+ {
+@@ -266,6 +352,14 @@ MixbusVcaFader::vca_event ( GdkEvent* event)
+ 				/* double-click to reset to default */
+ 				GdkEventButton *ev = (GdkEventButton*) event;
+ 				if (_ctrlable &&  ev->type == GDK_2BUTTON_PRESS) {  //double click
++					if (_vca && can_reset (_vca->gain_control ())) {
++						for_reset_peers (*ev, _vca, [] (auto const& peer) {
++							auto gain = peer->gain_control ();
++							if (can_reset (gain)) {
++								gain->set_value (gain->normal (), PBD::Controllable::ForGroup);
++							}
++						});
++					}
+ 					_ctrlable->set_value (_ctrlable->normal(), Controllable::NoGroup);
+ 					return true;
+ 				}
+@@ -766,7 +860,7 @@ MixbusKnob::start_touch ( std::shared_ptr<PBD::Controllable> ctrl )
  		ARDOUR::AutomationType atype = (ARDOUR::AutomationType) ac->parameter().type();
  
  		_touch_control_group.reset ( (atype == GainAutomation || atype == TrimAutomation )  ? new GainControlGroup (atype) : new ControlGroup (ac->parameter()));
@@ -211,7 +320,39 @@ index 28c8245..55dd491 100644
  		_touch_control_group->fill_from_stripable_list (sl, ac->parameter());
  
  		ac->start_touch (timepos_t (ac->session().transport_sample()));
-@@ -5260,10 +5260,12 @@ void
+@@ -906,6 +1000,7 @@ MixbusKnob::knob_event ( GdkEvent* event)
+ 					}
+ 					return true;
+ 				} else if (_ctrlable) {  //double click to reset to default
++					reset_knob_peers (*ev, _stripable, _ctrlable);
+ 					_ctrlable->set_value (_ctrlable->normal(), Controllable::NoGroup);
+ 					update_slate ();
+ 					return true;
+@@ -2166,6 +2261,7 @@ MixbusJoystick::joystick_event ( GdkEvent* event)
+ 
+ 		case GDK_2BUTTON_PRESS:
+ 			{
++				reset_surround_peers (event->button, _stripable, SurroundReset::Position);
+ 				bool is_stereo_route = rt->n_outputs().n_audio() == 2;
+ 
+ 				//double click to reset to default
+@@ -2815,6 +2911,7 @@ MixbusSrndSizeKnob::knob_event ( GdkEvent* event )
+ 		case GDK_2BUTTON_PRESS:
+ 			{
+ 				if (_ctrlable) {  //double click to reset to default
++					reset_surround_peers (event->button, _stripable, SurroundReset::Size);
+ 					_ctrlable->set_value (_ctrlable->normal(), Controllable::NoGroup);
+ 					if (right_ac) {
+ 						right_ac->set_value (_ctrlable->normal(), Controllable::NoGroup);
+@@ -3025,6 +3122,7 @@ MixbusSrndElevationKnob::knob_event ( GdkEvent* event )
+ 		case GDK_2BUTTON_PRESS:
+ 			{
+ 				if (_ctrlable) {  //double click to reset to default
++					reset_surround_peers (event->button, _stripable, SurroundReset::Elevation);
+ 					_ctrlable->set_value (_ctrlable->normal(), Controllable::NoGroup);
+ 					if (right_ac) {
+ 						right_ac->set_value (_ctrlable->normal(), Controllable::NoGroup);
+@@ -5260,10 +5358,12 @@ void
  MixbusToggle::toggle_state ()
  {
  	if (_ctrlable) {
@@ -227,7 +368,7 @@ index 28c8245..55dd491 100644
  	}
  }
 diff --git a/gtk2_ardour/mixer_ui.cc b/gtk2_ardour/mixer_ui.cc
-index 77c9091..0f486db 100644
+index 77c90917af..0f486db8f9 100644
 --- a/gtk2_ardour/mixer_ui.cc
 +++ b/gtk2_ardour/mixer_ui.cc
 @@ -1689,6 +1689,17 @@ Mixer_UI::strip_button_release_event (GdkEventButton *ev, MixerStrip *strip)
@@ -249,7 +390,7 @@ index 77c9091..0f486db 100644
  		if (_selection.selected (strip)) {
  			/* primary-click: toggle selection state of strip */
 diff --git a/gtk2_ardour/processor_box.cc b/gtk2_ardour/processor_box.cc
-index f21083b..da51833 100644
+index f21083b51e..da51833f79 100644
 --- a/gtk2_ardour/processor_box.cc
 +++ b/gtk2_ardour/processor_box.cc
 @@ -71,6 +71,8 @@
@@ -694,7 +835,7 @@ index f21083b..da51833 100644
  ProcessorBox::rb_edit_generic ()
  {
 diff --git a/gtk2_ardour/processor_box.h b/gtk2_ardour/processor_box.h
-index 14cf8f9..2899196 100644
+index 14cf8f9458..289919691b 100644
 --- a/gtk2_ardour/processor_box.h
 +++ b/gtk2_ardour/processor_box.h
 @@ -438,6 +438,7 @@ public:
@@ -733,7 +874,7 @@ index 14cf8f9..2899196 100644
  	void route_property_changed (const PBD::PropertyChange&);
  	std::string generate_processor_title (std::shared_ptr<ARDOUR::PluginInsert> pi);
 diff --git a/libs/ardour/ardour/route.h b/libs/ardour/ardour/route.h
-index cb19bcf..95d3bec 100644
+index cb19bcf7c0..95d3bec030 100644
 --- a/libs/ardour/ardour/route.h
 +++ b/libs/ardour/ardour/route.h
 @@ -629,6 +629,10 @@ public:
@@ -748,7 +889,7 @@ index cb19bcf..95d3bec 100644
  
  	std::shared_ptr<AutomationControl> send_level_controllable (uint32_t n, bool locked = false) const;
 diff --git a/libs/ardour/automation_control.cc b/libs/ardour/automation_control.cc
-index a88e3ab..e6bf941 100644
+index a88e3abb3e..e6bf941c82 100644
 --- a/libs/ardour/automation_control.cc
 +++ b/libs/ardour/automation_control.cc
 @@ -32,6 +32,8 @@
@@ -845,7 +986,7 @@ index a88e3ab..e6bf941 100644
  		start_touch (timepos_t (_session.transport_sample ()));
  	}
 diff --git a/libs/ardour/plug_insert_base.cc b/libs/ardour/plug_insert_base.cc
-index 718d98e..964d4fa 100644
+index 718d98e2b8..964d4fa5ec 100644
 --- a/libs/ardour/plug_insert_base.cc
 +++ b/libs/ardour/plug_insert_base.cc
 @@ -49,6 +49,10 @@
@@ -870,7 +1011,7 @@ index 718d98e..964d4fa 100644
  
  XMLNode&
 diff --git a/libs/ardour/route.cc b/libs/ardour/route.cc
-index d3b9b40..15c7612 100644
+index d3b9b40ebd..15c7612764 100644
 --- a/libs/ardour/route.cc
 +++ b/libs/ardour/route.cc
 @@ -6681,6 +6681,94 @@ Route::get_control (const Evoral::Parameter& param)
@@ -970,7 +1111,7 @@ index d3b9b40..15c7612 100644
  {
 diff --git a/tests/selected-controls/create_gui_session.lua b/tests/selected-controls/create_gui_session.lua
 new file mode 100644
-index 0000000..00e2250
+index 0000000000..00e225027c
 --- /dev/null
 +++ b/tests/selected-controls/create_gui_session.lua
 @@ -0,0 +1,16 @@
@@ -992,7 +1133,7 @@ index 0000000..00e2250
 +print('GUI verification session created')
 diff --git a/tests/selected-controls/create_plugin_gui_session.lua b/tests/selected-controls/create_plugin_gui_session.lua
 new file mode 100644
-index 0000000..1691b0a
+index 0000000000..1691b0a986
 --- /dev/null
 +++ b/tests/selected-controls/create_plugin_gui_session.lua
 @@ -0,0 +1,23 @@
@@ -1021,7 +1162,7 @@ index 0000000..1691b0a
 +print('GUI verification session created')
 diff --git a/tests/selected-controls/gui-custom-lv2-result.json b/tests/selected-controls/gui-custom-lv2-result.json
 new file mode 100644
-index 0000000..e695a4b
+index 0000000000..e695a4b7d9
 --- /dev/null
 +++ b/tests/selected-controls/gui-custom-lv2-result.json
 @@ -0,0 +1,90 @@
@@ -1115,9 +1256,141 @@ index 0000000..e695a4b
 +    }
 +  }
 +}
+diff --git a/tests/selected-controls/gui-double-click-reset.json b/tests/selected-controls/gui-double-click-reset.json
+new file mode 100644
+index 0000000000..aa192b8e6d
+--- /dev/null
++++ b/tests/selected-controls/gui-double-click-reset.json
+@@ -0,0 +1,126 @@
++{
++  "platform": "Linux, Mixbus 12.1 local build, Dummy backend, Xvfb",
++  "selection": [
++    "Test 1",
++    "Test 2"
++  ],
++  "unselected": "Test 3",
++  "units": "Raw control values from saved sessions. Unity gain is 1.0.",
++  "steps": {
++    "Initial values": {
++      "Test 1": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 2": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 3": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 0.6000000238418579,
++        "trimcontrol": 0.75
++      }
++    },
++    "Drag EQ low gain, compressor ratio and gate depth": {
++      "Test 1": {
++        "Lo Gain": 0.5849999785423279,
++        "Ratio": 14.791082382202148,
++        "Depth": 35.51499938964844,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 2": {
++        "Lo Gain": 0.5849999785423279,
++        "Ratio": 14.791082382202148,
++        "Depth": 35.51499938964844,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 3": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 0.6000000238418579,
++        "trimcontrol": 0.75
++      }
++    },
++    "Double-click the same three knobs": {
++      "Test 1": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 2": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 3": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 0.6000000238418579,
++        "trimcontrol": 0.75
++      }
++    },
++    "Drag main fader and trim": {
++      "Test 1": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.3337777853012085,
++        "trimcontrol": 1.4791083335876465
++      },
++      "Test 2": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.3337777853012085,
++        "trimcontrol": 1.4791083335876465
++      },
++      "Test 3": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 0.6000000238418579,
++        "trimcontrol": 0.75
++      }
++    },
++    "Double-click main fader and trim": {
++      "Test 1": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 2": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 1.0,
++        "trimcontrol": 1.0
++      },
++      "Test 3": {
++        "Lo Gain": 0.5,
++        "Ratio": 10.0,
++        "Depth": 30.5,
++        "gaincontrol": 0.6000000238418579,
++        "trimcontrol": 0.75
++      }
++    }
++  }
++}
 diff --git a/tests/selected-controls/gui-drum-character-result.json b/tests/selected-controls/gui-drum-character-result.json
 new file mode 100644
-index 0000000..4dae93c
+index 0000000000..4dae93c921
 --- /dev/null
 +++ b/tests/selected-controls/gui-drum-character-result.json
 @@ -0,0 +1,215 @@
@@ -1338,7 +1611,7 @@ index 0000000..4dae93c
 +}
 diff --git a/tests/selected-controls/gui-fader-result.json b/tests/selected-controls/gui-fader-result.json
 new file mode 100644
-index 0000000..e90b23b
+index 0000000000..e90b23bb74
 --- /dev/null
 +++ b/tests/selected-controls/gui-fader-result.json
 @@ -0,0 +1,58 @@
@@ -1402,7 +1675,7 @@ index 0000000..e90b23b
 +}
 diff --git a/tests/selected-controls/gui-led-result.json b/tests/selected-controls/gui-led-result.json
 new file mode 100644
-index 0000000..d28cefa
+index 0000000000..d28cefa552
 --- /dev/null
 +++ b/tests/selected-controls/gui-led-result.json
 @@ -0,0 +1,70 @@
@@ -1478,7 +1751,7 @@ index 0000000..d28cefa
 +}
 diff --git a/tests/selected-controls/gui-plugin-chain-result.json b/tests/selected-controls/gui-plugin-chain-result.json
 new file mode 100644
-index 0000000..aa2e486
+index 0000000000..aa2e486e3b
 --- /dev/null
 +++ b/tests/selected-controls/gui-plugin-chain-result.json
 @@ -0,0 +1,182 @@
@@ -1666,7 +1939,7 @@ index 0000000..aa2e486
 +}
 diff --git a/tests/selected-controls/gui-plugin-window-result.json b/tests/selected-controls/gui-plugin-window-result.json
 new file mode 100644
-index 0000000..0ec9f2f
+index 0000000000..0ec9f2f066
 --- /dev/null
 +++ b/tests/selected-controls/gui-plugin-window-result.json
 @@ -0,0 +1,133 @@
@@ -1805,7 +2078,7 @@ index 0000000..0ec9f2f
 +}
 diff --git a/tests/selected-controls/gui-result.json b/tests/selected-controls/gui-result.json
 new file mode 100644
-index 0000000..828b7d2
+index 0000000000..828b7d2759
 --- /dev/null
 +++ b/tests/selected-controls/gui-result.json
 @@ -0,0 +1,110 @@
@@ -1921,7 +2194,7 @@ index 0000000..828b7d2
 +}
 diff --git a/tests/selected-controls/integration.lua b/tests/selected-controls/integration.lua
 new file mode 100644
-index 0000000..fcd5e62
+index 0000000000..fcd5e620c4
 --- /dev/null
 +++ b/tests/selected-controls/integration.lua
 @@ -0,0 +1,100 @@
@@ -2025,6 +2298,3 @@ index 0000000..fcd5e62
 +close_session()
 +print('ALL TESTS PASSED:',checks,'controls;',updates,'synchronous updates; clean teardown')
 +io.stdout:flush()
--- 
-2.56.0
-

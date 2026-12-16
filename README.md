@@ -13,6 +13,7 @@ Mixbus is a great console, but working on several channels at once means repeati
 | Feature | What it does |
 | --- | --- |
 | **Linked controls** | Select several channels and turn a knob on one of them: trim, EQ, compressor, gate, sends and panner follow on every selected channel. |
+| **Double-click reset** | Double-click a native mixer control to restore its default on every compatible selected strip. Each control uses its own default. |
 | **Linked plugin parameters** | Identical plugins on selected channels stay in sync, including custom LV2 interfaces (presets, graphs). |
 | **Linked switches** | Turning EQ, Comp, Gate, the other processors or the Fader stage on/off applies to the whole selection. |
 | **Shift = this channel only** | Hold Shift and only the channel you touch changes. |
@@ -29,6 +30,7 @@ Four tracks, **Kick**, **Snare**, **Bass** and **Vocal**. **Kick** and **Snare**
 | You do this | You get this |
 | --- | --- |
 | Turn the EQ high gain on Kick to +4 dB. | Snare's EQ high gain moves to +4 dB too. Bass and Vocal are untouched. |
+| Double-click Kick’s fader while it is already at 0 dB. | Snare’s fader returns to 0 dB too. Bass and Vocal keep their levels. |
 | Both channels have an XT-DC Drum Character. Change a preset in Kick's editor. | Snare's XT-DC follows. Plugins are matched by format, plugin ID and occurrence, so the 2nd XT-DC on Kick drives the 2nd XT-DC on Snare, even with other plugins in between. |
 | Click **Comp** on Kick to disable it. | Snare's Comp is disabled too. |
 | Hold **Shift** and turn Kick's EQ gain. | Only Kick changes. |
@@ -39,7 +41,7 @@ Four tracks, **Kick**, **Snare**, **Bass** and **Vocal**. **Kick** and **Snare**
 
 - Selecting channels by itself copies nothing.
 - Unselected channels, Master and Monitor are never changed.
-- Existing fader groups keep their normal relative behaviour.
+- Dragging grouped faders preserves relative levels. Double-clicking resets each selected fader to unity.
 - Parameters playing back automation are not overwritten.
 - Selection linking requires **Group operations on selected tracks** (the quick-group preference) to be enabled.
 
@@ -76,6 +78,8 @@ Base: Mixbus tag **`mixbus+12.1`** (commit `3c365afcc0b029b29ea57e111e6845a509d0
 
 ## Apply
 
+For an upgrade from v1.0.x, start with a clean source tree. Patch `0001` includes the earlier workflow changes.
+
 ```sh
 git clone https://github.com/philhurtu99/mixbus-workflow-patches.git
 git clone --depth 1 --branch 'mixbus+12.1' git://git.ardour.org/harrison/mixbus mixbus
@@ -90,6 +94,8 @@ Then build Mixbus as usual: see **[docs/BUILDING.md](docs/BUILDING.md)**. Other 
 You still need a licensed Mixbus installation: the Harrison DSP and bundled content are proprietary and are **not** included here. Official Mixbus updates do not include these changes; reapply the patches after updating, unless Harrison integrates them.
 
 ## Status and limitations
+
+The v1.1.0 double-click reset was tested on Linux. The earlier Apple silicon test covered plugin multi-editing. Native double-click actions inside third-party plugin editors are outside the scope of this change.
 
 - **Linux:** built (GCC, C++17) and tested.
 - **macOS (Apple silicon)** — The experimental build compiles without source changes. Plugin multi-editing was tested end to end on an M1 Mac. See the [build instructions](docs/BUILDING.md#macos).
